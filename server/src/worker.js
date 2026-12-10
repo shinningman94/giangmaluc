@@ -49,7 +49,7 @@ export class World {
       return new Response(null, { status: 101, webSocket: client });
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-    if (url.pathname.startsWith('/auth/') || url.pathname === '/save') {
+    if (url.pathname.startsWith('/auth/') || url.pathname === '/save' || url.pathname.startsWith('/save/')) {
       let body = null;
       if (req.method === 'POST' || req.method === 'PUT') { try { body = await req.json(); } catch { body = null; } }
       const r = await this.acc.http(req.method, url.pathname, req.headers.get('authorization'), body, req.headers.get('cf-connecting-ip'));

@@ -6,7 +6,7 @@
 //   'g:<sub Google>' -> tên thường                        tài khoản Google nào ứng với tài khoản game nào
 //   't:<token>'      -> {u, exp}                         u: tên thường
 //   's:<tên thường>' -> {d, at}                          d: chuỗi bản lưu của game
-export const ACC = { iter: 100000, tokenDays: 120, maxTokens: 5, maxSave: 1500000, perMin: 12 };
+export const ACC = { iter: 100000, tokenDays: 120, maxTokens: 5, maxSave: 1500000, perMin: 12, slots: 3 };
 const NAME_RE = /^[a-zA-Z0-9_]{3,16}$/;
 const te = new TextEncoder();
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -160,15 +160,19 @@ export class Accounts {
     return { ok: true };
   }
 
-  async getSave(tok) {
+  // mỗi tài khoản có ACC.slots ô nhân vật: ô 0 là khóa cũ 's:<u>' (bản lưu có từ trước vẫn nằm ở ô đầu), ô n là 's:<u>#n'
+  saveKey(u, n) { return 's:' + u + (n ? '#' + n : ''); }
+  async getSave(tok, n) {
     const a = await this.verify(tok); if (!a) return null;
-    return (await this.store.get('s:' + a.u)) || { d: null, at: 0 };
+    return (await this.store.get(this.saveKey(a.u, n))) || { d: null, at: 0 };
   }
-  async putSave(tok, d) {
+  async putSave(tok, d, n) {
     const a = await this.verify(tok); if (!a) return null;
-    if (typeof d !== 'string' || d.length > ACC.maxSave) return { err: 'Bản lưu quá lớn' };
     const at = Date.now();
-    await this.store.put('s:' + a.u, { d, at });
+    // d === null: xóa nhân vật ở ô này; giữ mốc thời gian để máy khác biết ô đã bị xóa
+    if (d === null) { await this.store.put(this.saveKey(a.u, n), { d: null, at }); return { ok: true, at }; }
+    if (typeof d !== 'string' || d.length > ACC.maxSave) return { err: 'Bản lưu quá lớn' };
+    await this.store.put(this.saveKey(a.u, n), { d, at });
     return { ok: true, at };
   }
 
@@ -191,10 +195,12 @@ export class Accounts {
     if (path === '/auth/config') return { status: 200, body: { g: this.gids[0] || '' } };
     if (path === '/auth/logout') return { status: 200, body: await this.logout(tok) };
     if (path === '/auth/me') { const a = await this.verify(tok); return a ? { status: 200, body: { u: a.n } } : { status: 401, body: { err: 'auth' } }; }
-    if (path === '/save') {
-      if (method === 'GET') { const r = await this.getSave(tok); return r ? { status: 200, body: r } : { status: 401, body: { err: 'auth' } }; }
+    const sm = /^\/save(?:\/(\d))?$/.exec(path);
+    if (sm) {
+      const n = +(sm[1] || 0); if (n >= ACC.slots) return { status: 404, body: { err: 'slot' } };
+      if (method === 'GET') { const r = await this.getSave(tok, n); return r ? { status: 200, body: r } : { status: 401, body: { err: 'auth' } }; }
       if (method === 'PUT' || method === 'POST') {
-        const r = await this.putSave(tok, body && body.d);
+        const r = await this.putSave(tok, body && body.del ? null : body && body.d, n);
         return !r ? { status: 401, body: { err: 'auth' } } : { status: r.err ? 413 : 200, body: r };
       }
       return { status: 405, body: { err: 'GET/PUT' } };

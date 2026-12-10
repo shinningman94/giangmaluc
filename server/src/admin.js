@@ -71,6 +71,11 @@ export class Admin {
       const G = sv && sv.d ? JSON.parse(sv.d).G : null;
       if (G) { const h = (G.party || []).find(x => x && x.id === 'diep'); out.game = { hn: G.hn || '', lv: h ? h.lv | 0 : 0, silver: G.silver | 0, merit: G.merit | 0, hp: G.pill ? G.pill.hp | 0 : 0, mp: G.pill ? G.pill.mp | 0 : 0, party: (G.party || []).length, box: (G.box || []).length, nan: G.nan | 0 }; }
     } catch { out.game = null; }
+    out.chars = []; // các ô nhân vật khác (ô 2, 3); ô 1 là phần game ở trên
+    for (let n = 1; n < 3; n++) {
+      const x = await this.store.get('s:' + k + '#' + n);
+      try { const G = x && x.d ? JSON.parse(x.d).G : null; if (G) { const h = (G.party || []).find(y => y && y.id === 'diep'); out.chars.push({ n: n + 1, hn: G.hn || '', lv: h ? h.lv | 0 : 0 }); } } catch { }
+    }
     out.mail = ((await this.store.get('mb:' + k)) || []).length;
     out.banLog = r.ban || null;
     return ok(out);

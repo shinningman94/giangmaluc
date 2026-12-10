@@ -83,6 +83,7 @@ async function pick(u){SEL=u;$('#toOne').textContent=u;[...document.querySelecto
     add('Tài khoản',d.n+(d.g?' (Google)':''));add('Tạo lúc',dt(d.at));add('Trạng thái',status(d));
     if(d.ban&&d.ban.why)add('Lý do khóa',d.ban.why);
     if(d.game){add('Nhân vật',(d.game.hn||'Minh Dạ')+' · cấp '+d.game.lv);add('Bạc',d.game.silver.toLocaleString('vi-VN'));add('Công đức',d.game.merit.toLocaleString('vi-VN'));add('Thuốc',d.game.hp+' máu · '+d.game.mp+' linh lực');add('Đồng hành',d.game.party+' trong đội · '+d.game.box+' trong tháp');}
+    for(const c of d.chars||[])add('Nhân vật ô '+c.n,(c.hn||'Minh Dạ')+' · cấp '+c.lv);
     else add('Bản lưu','chưa có');
     if(d.saveAt)add('Lưu gần nhất',dt(d.saveAt)+' ('+d.saveKB+' KB)');add('Hòm thư',d.mail+' thư chưa nhận');msg($('#umsg'),'');}catch(e){out(e);}}
 function out(e){if(e.st===401){LS.del('gms-adm');location.reload();return;}alert(e.message);}
