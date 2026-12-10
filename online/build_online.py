@@ -66,8 +66,14 @@ def build(server='', dual=False, src_path=None):
         "[{t:'Tìm trận xếp hạng'},{t:'Bảng xếp hạng'},{t:'Cách chơi'},...(ONLM?[{t:'Thách đấu người chơi online'},...(ONL.top?[{t:'Bảng xếp hạng online'}]:[])]:[]),{t:'Rời đấu trường',def:1}]);")
     rep('if(i===0)await arenaPick();', 'if(ONLM&&i===3){if(await onlArenaDuel())return;continue;}if(ONLM&&i===4&&ONL.top){await onlArenaTop();continue;}if(i===0)await arenaPick();')
     # đặt tên nhân vật khi bắt đầu chơi online; mọi chữ "Minh Dạ" hiện ra được thay bằng tên đó
-    rep('async function startNew(){newGame();',
-        "async function startNew(){let hn;if(ONLM&&!(hn=await onlHeroAsk(onlHeroDef())))return;newGame();if(hn)onlHeroSet(hn);")
+    if 'const LK=await lookAsk(null,true);' in s and "nmI.value=(cur&&cur.nm)" in s:
+        # 16.76+: màn tạo nhân vật đã có ô "Tên nhân vật"; bản online điền sẵn tên tài khoản vào đó, không hỏi tên riêng nữa
+        rep('async function startNew(){newGame();const LK=await lookAsk(null,true);',
+            "async function startNew(){newGame();const LK=await lookAsk(ONLM?Object.assign(lookDef(0),{nm:onlHeroDef()}):null,true);"
+            "if(LK&&ONLM)onlHeroSet(LK.nm||(HEROS[LK.g]?HEROS[LK.g].n:'Minh Dạ'));")
+    else:
+        rep('async function startNew(){newGame();',
+            "async function startNew(){let hn;if(ONLM&&!(hn=await onlHeroAsk(onlHeroDef())))return;newGame();if(hn)onlHeroSet(hn);")
     rep('async function continueGame(){applySave(SAVED);', 'async function continueGame(){applySave(SAVED);if(ONLM)await onlHeroFix();')
     rep('function txt(s,x,y,o={}){', 'function txt(s,x,y,o={}){s=onlHN(s);')
     rep('function wrap(s,maxW,size){', 'function wrap(s,maxW,size){s=onlHN(s);')
