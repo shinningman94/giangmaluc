@@ -71,10 +71,11 @@ async function onlConnect(){if(onlConnect.d)return;onlConnect.d=1;try{
 }catch(e){console.error(e);ONL.err='Lỗi kết nối';onlUI();}}
 if(ONLM)setTimeout(()=>{if(onlSrv())onlBoot();else onlConnect();},0);
 function onlTitleItems(a){if(ONL_DUAL&&!ONLM&&ONL_SERVER)a.push({l:'Chơi online',f:onlEnter});
-  if(ONLM&&ONL.gate){a.length=0;a.push({l:ONL.gate===1?'Đang tải tài khoản...':'Đăng nhập / Đăng ký',f:()=>{if(ONL.gate===2)onlBoot();}});titleIdx=0;}}
+  if(ONLM&&ONL.gate){a.length=0;a.push({l:ONL.gate===1?'Đang tải tài khoản...':'Đăng nhập / Đăng ký',f:()=>{if(ONL.gate===2)onlBoot();}});titleIdx=0;}
+  else if(ONLM&&onlSrv()&&ONL.acc){a.length=0;a.push({l:'Chọn nhân vật',f:onlSlotPick});titleIdx=0;}}
 /* vào chế độ online: bản lưu riêng, bản đồ chung, nối server */
 async function onlEnter(){if(!ONL_SERVER){toast('Bản này chưa có địa chỉ server online');return;}if(onlEnter.b)return;onlEnter.b=1;
-  try{if(onlSrv()&&!await onlLogin())return;ONLM=true;KEY=ONL_KEY;SAVED=loadSave();onlConnect();if(SAVED)continueGame();else startNew();}finally{onlEnter.b=0;}}
+  try{if(onlSrv()){if(!await onlLogin())return;ONLM=true;KEY=ONL_KEY;onlConnect();onlSlotPick();return;}ONLM=true;KEY=ONL_KEY;SAVED=loadSave();onlConnect();if(SAVED)continueGame();else startNew();}finally{onlEnter.b=0;}}
 async function onlLeaveMode(){try{save();}catch(_){}await onlUpload(true);location.reload();}
 /* ---------- tài khoản (chỉ khi chơi bằng server riêng; bản claude.ai dùng tên tài khoản claude.ai) ----------
    Đăng nhập xong thì tải bản lưu của tài khoản về máy, rồi cứ 20 giây (và khi rời trang) gửi bản lưu mới lên server,
@@ -83,20 +84,26 @@ function onlSrv(){const S=ONL_SERVER==='same'?(location.protocol==='https:'?'wss
 function onlHttp(){return onlSrv().replace(/^ws/,'http').replace(/\/ws$/,'');}
 function onlLS(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}return null;}
 ONL.acc=null;try{const a=JSON.parse(onlLS('gms-onl-acc')||'null');if(a&&a.u&&a.tok)ONL.acc=a;}catch(_){}
-ONL.uph=onlLS('gms-onl-uph')||'';
+/* 3 ô nhân vật mỗi tài khoản: ô 0 dùng khóa cũ (bản lưu có từ trước nằm ở ô đầu), ô n dùng ONL_KEY-sn; server lưu ở /save và /save/n */
+const ONL_SLOTS=3;function onlSK(s){return s?ONL_KEY+'-s'+s:ONL_KEY;}function onlSX(s){return s?'-s'+s:'';}function onlSP(s){return '/save'+(s?'/'+s:'');}
+function onlSlotOf(k){for(let s=1;s<ONL_SLOTS;s++)if(k===onlSK(s))return s;return 0;}
+ONL.uph=[];for(let s=0;s<ONL_SLOTS;s++)ONL.uph[s]=onlLS('gms-onl-uph'+onlSX(s))||'';ONL.slot=Math.min(ONL_SLOTS-1,(+onlLS('gms-onl-slot')||0)|0);
+function onlSlotDrop(s){onlLS(onlSK(s),null);onlLS('gms-onl-uph'+onlSX(s),null);onlLS('gms-onl-upat'+onlSX(s),null);ONL.uph[s]='';}
 function onlHash(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619);}return t.length+':'+(h>>>0).toString(36);}
 async function onlApi(path,method,body){const h={'content-type':'application/json'};if(ONL.acc)h.authorization='Bearer '+ONL.acc.tok;
   const r=await fetch(onlHttp()+path,{method:method||'GET',headers:h,body:body?JSON.stringify(body):undefined});let d={};try{d=await r.json();}catch(_){}return{st:r.status,d};}
 function onlForget(){ONL.acc=null;onlLS('gms-onl-acc',null);}
 /* tải bản lưu của tài khoản về máy. Máy còn tiến trình chưa kịp gửi lên (và server chưa bị máy khác ghi) thì giữ bản của máy */
-async function onlSync(){const r=await onlApi('/save');if(r.st===401){onlForget();return false;}if(r.st!==200)throw new Error('save '+r.st);
-  const me=ONL.acc.u.toLowerCase(),owner=onlLS('gms-onl-owner')||'';if(owner&&owner!==me){onlLS(ONL_KEY,null);onlLS('gms-onl-uph',null);onlLS('gms-onl-upat',null);ONL.uph='';}
-  const loc=onlLS(ONL_KEY),srvAt=+r.d.at||0,myAt=+(onlLS('gms-onl-upat')||0);
-  if(r.d.d&&!(loc&&owner===me&&onlHash(loc)!==ONL.uph&&srvAt<=myAt)){onlLS(ONL_KEY,r.d.d);ONL.uph=onlHash(r.d.d);onlLS('gms-onl-uph',ONL.uph);onlLS('gms-onl-upat',String(srvAt));}
-  onlLS('gms-onl-owner',me);if(onlLS(ONL_KEY)&&onlHash(onlLS(ONL_KEY))!==ONL.uph)await onlUpload(true,ONL_KEY);return true;}
+async function onlSync(){const me=ONL.acc.u.toLowerCase(),owner=onlLS('gms-onl-owner')||'';
+  if(owner&&owner!==me){for(let s=0;s<ONL_SLOTS;s++)onlSlotDrop(s);onlLS('gms-onl-slot',null);ONL.slot=0;}
+  for(let s=0;s<ONL_SLOTS;s++){const r=await onlApi(onlSP(s));if(r.st===401){onlForget();return false;}if(r.st!==200)throw new Error('save '+r.st);
+    const k=onlSK(s),x=onlSX(s),loc=onlLS(k),srvAt=+r.d.at||0,myAt=+(onlLS('gms-onl-upat'+x)||0),mine=loc&&owner===me&&onlHash(loc)!==ONL.uph[s]&&srvAt<=myAt;
+    if(r.d.d&&!mine){onlLS(k,r.d.d);ONL.uph[s]=onlHash(r.d.d);onlLS('gms-onl-uph'+x,ONL.uph[s]);onlLS('gms-onl-upat'+x,String(srvAt));}
+    else if(!r.d.d&&loc&&srvAt>myAt){onlSlotDrop(s);onlLS('gms-onl-upat'+x,String(srvAt));}/* máy khác đã xóa nhân vật ở ô này */}
+  onlLS('gms-onl-owner',me);for(let s=0;s<ONL_SLOTS;s++){const t=onlLS(onlSK(s));if(t&&onlHash(t)!==ONL.uph[s])await onlUpload(true,onlSK(s));}return true;}
 async function onlUpload(force,key){if(!ONL.acc||ONL.kick||(!ONLM&&!key))return;if(ONL.upBusy){if(!force)return;await ONL.upBusy;}
-  const s=onlLS(key||KEY);if(!s)return;const h=onlHash(s);if(h===ONL.uph&&!force)return;
-  ONL.upBusy=(async()=>{try{const r=await onlApi('/save','PUT',{d:s});if(r.st===200){ONL.uph=h;onlLS('gms-onl-uph',h);onlLS('gms-onl-upat',String(r.d.at||0));ONL.upErr=0;}
+  const k=key||KEY,sl=onlSlotOf(k),x=onlSX(sl),s=k===onlSK(sl)&&onlLS(k);if(!s)return;/* chỉ gửi bản lưu online, không bao giờ gửi bản một người */const h=onlHash(s);if(h===ONL.uph[sl]&&!force)return;
+  ONL.upBusy=(async()=>{try{const r=await onlApi(onlSP(sl),'PUT',{d:s});if(r.st===200){ONL.uph[sl]=h;onlLS('gms-onl-uph'+x,h);onlLS('gms-onl-upat'+x,String(r.d.at||0));ONL.upErr=0;}
     else if(r.st===401)onlAuthErr('auth');else ONL.upErr=1;}catch(_){ONL.upErr=1;}})();await ONL.upBusy;ONL.upBusy=null;}
 setInterval(()=>{if(ONLM)onlUpload();},20000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ONLM&&ONL.acc){try{save();}catch(_){}onlUpload();}});
@@ -104,7 +111,27 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&ONLM&&ONL.
 async function onlLogin(){for(let i=0;i<4;i++){if(!ONL.acc&&!await onlAuthAsk())return false;
   try{if(await onlSync())return true;}catch(e){toast('Không nối được server online, thử lại sau');return false;}}return false;}
 /* bản do server phục vụ (không có chế độ một người): màn hình đầu chỉ có nút đăng nhập cho tới khi xong */
-async function onlBoot(){ONL.gate=1;if(await onlLogin()){SAVED=loadSave();ONL.gate=0;onlConnect();}else ONL.gate=2;}
+async function onlBoot(){ONL.gate=1;if(await onlLogin()){ONL.gate=0;onlConnect();onlSlotPick();}else ONL.gate=2;}
+/* màn chọn nhân vật: 3 ô, mỗi ô một hành trình riêng (bản lưu riêng trên server) */
+function onlSlotInfo(s){try{const o=JSON.parse(onlLS(onlSK(s))||'null'),G=o&&o.G;if(!G||!G.party)return null;const h=G.party.find(u=>u&&u.id==='diep'),g=G.look&&G.look.g|0,H=typeof HEROS!=='undefined'&&HEROS[g];
+  return{n:onlClean(G.hn||(G.look&&G.look.nm)||(h&&h.name)||'Minh Dạ').slice(0,18),cls:H?H.n:'Minh Dạ',lv:h?h.lv|0:1};}catch(_){return null;}}
+function onlSlotUse(s){ONL.slot=s;onlLS('gms-onl-slot',String(s));KEY=onlSK(s);SAVED=loadSave();if(SAVED)continueGame();else startNew();}
+function onlSlotPick(){if(document.getElementById('onlSlots')||!ONL.acc)return;onlBuildUI();held.length=0;const d=document.createElement('div');d.id='onlSlots';document.body.appendChild(d);
+  for(const ev of['keyup','pointerdown','touchstart','wheel'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
+  d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){const b=d.querySelector('.sl.on .go');if(b)b.click();}});
+  const go=s=>{d.remove();onlSlotUse(s);};
+  const draw=()=>{d.innerHTML='<div class="box" tabindex="-1"><h3>Chọn nhân vật</h3><p class="note"></p><div class="list"></div><p class="err"></p><button class="out" type="button">Đăng xuất</button></div>';
+    d.querySelector('.note').textContent='Tài khoản '+ONL.acc.u+' có '+ONL_SLOTS+' ô nhân vật. Mỗi nhân vật là một hành trình riêng.';const L=d.querySelector('.list');
+    for(let s=0;s<ONL_SLOTS;s++){const i=onlSlotInfo(s),r=document.createElement('div');r.className='sl'+(s===ONL.slot?' on':'');r.dataset.s=s;
+      const t=document.createElement('div');t.className='tx';const b=document.createElement('b'),sp=document.createElement('span');b.textContent=i?i.n:'Ô '+(s+1)+' trống';sp.textContent=i?i.cls+' · cấp '+i.lv:'Chưa có nhân vật';t.append(b,sp);r.appendChild(t);
+      const g=document.createElement('button');g.type='button';g.className='go';g.textContent=i?'Chơi':'Tạo nhân vật';g.onclick=()=>go(s);r.appendChild(g);
+      if(i){const x=document.createElement('button');x.type='button';x.className='del';x.textContent='Xóa';let sure=0;
+        x.onclick=async()=>{if(!sure){sure=1;x.textContent='Xóa hẳn?';x.classList.add('sure');d.querySelector('.err').textContent='Bấm lần nữa để xóa '+i.n+'. Không lấy lại được.';return;}
+          x.disabled=true;let r2;try{r2=await onlApi(onlSP(s),'PUT',{del:1});}catch(_){r2={st:0};}
+          if(r2.st===200){onlSlotDrop(s);onlLS('gms-onl-upat'+onlSX(s),String(r2.d.at||0));draw();}else{x.disabled=false;d.querySelector('.err').textContent=r2.st===401?'Phiên đăng nhập hết hạn, tải lại trang.':'Không xóa được (mất mạng?), thử lại.';}};r.appendChild(x);}
+      r.onclick=e=>{if(e.target.tagName==='BUTTON')return;ONL.slot=s;L.querySelectorAll('.sl').forEach(z=>z.classList.toggle('on',z===r));};L.appendChild(r);}
+    d.querySelector('.out').onclick=e=>{e.target.disabled=true;onlLogout();};try{d.querySelector('.box').focus();}catch(_){}};
+  draw();}
 function onlAuthErr(m,x){ONL.dead=1;
   /* ban quản trị khóa nick (admin.js): giữ phiên để mở khóa xong vào lại được, chỉ báo lý do */
   if(m==='ban'){ONL.kick=1;ONL.conn=false;const u=x&&+x.until;ONL.err='Tài khoản đã bị khóa '+(u?'đến '+new Date(u).toLocaleString('vi-VN'):'vĩnh viễn')+(x&&x.why?'. Lý do: '+onlClean(x.why).slice(0,160):'')+'.';toast('Tài khoản đã bị khóa');try{say(ONL.err,'Ban quản trị');}catch(_){}onlUI();return;}
@@ -112,7 +139,7 @@ function onlAuthErr(m,x){ONL.dead=1;
   if(m==='dup'){ONL.kick=1;ONL.conn=false;ONL.err='Tài khoản này vừa vào game ở máy khác. Tiến trình ở máy này không được lưu lên server nữa.';toast('Tài khoản đang chơi ở máy khác');onlUI();return;}
   onlForget();ONL.err='Phiên đăng nhập hết hạn. Tải lại trang để đăng nhập lại.';toast('Phiên đăng nhập hết hạn, đăng nhập lại');onlUI();}
 async function onlLogout(){try{save();}catch(_){}await onlUpload(true);try{await onlApi('/auth/logout','POST',{});}catch(_){}
-  onlForget();onlLS(ONL_KEY,null);onlLS('gms-onl-owner',null);onlLS('gms-onl-uph',null);onlLS('gms-onl-upat',null);location.reload();}
+  onlForget();for(let s=0;s<ONL_SLOTS;s++)onlSlotDrop(s);onlLS('gms-onl-owner',null);onlLS('gms-onl-slot',null);location.reload();}
 /* ---------- đăng nhập bằng Google (Google Identity Services); chỉ hiện khi server có GOOGLE_CLIENT_ID và trang chạy trên https ---------- */
 async function onlGcfg(){if(ONL.gcid!==undefined)return ONL.gcid;try{const r=await onlApi('/auth/config');ONL.gcid=r.st===200&&r.d.g||'';}catch(_){ONL.gcid='';}return ONL.gcid;}
 function onlGok(){const h=location.hostname;return(location.protocol==='https:'||h==='localhost'||h==='127.0.0.1')&&!/; wv\)/.test(navigator.userAgent);}
@@ -525,6 +552,14 @@ function onlBuildUI(){if(ONL.ui)return ONL.ui;const st=document.createElement('s
 #onlAuth .gbox{display:flex;flex-direction:column;align-items:center;gap:4px}#onlAuth .gbox[hidden],#onlAuth form[hidden]{display:none}#onlAuth .gbtn{width:100%;display:flex;justify-content:center;min-height:44px}
 #onlAuth .or{margin:0;color:#a397b6;font-size:15px}
 #onlAuth .err{margin:0;min-height:1.1em;color:#ff9a8a;font-size:16px}#onlAuth .note{margin:0;color:#a397b6;font-size:15px}
+#onlSlots{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#07040ecc;touch-action:auto}
+#onlSlots .box{width:min(94vw,420px);background:#151022f8;border:2px solid #f0d890;border-radius:6px;padding:10px 14px;color:#f1e6c8;font:18px var(--font);display:flex;flex-direction:column;gap:6px;outline:none}
+#onlSlots h3{margin:0;text-align:center;color:#ffe8a0;font:24px var(--font)}#onlSlots .note{margin:0;color:#a397b6;font-size:15px}#onlSlots .err{margin:0;min-height:1.1em;color:#ff9a8a;font-size:16px}
+#onlSlots .list{display:flex;flex-direction:column;gap:6px}#onlSlots .sl{display:flex;align-items:center;gap:6px;background:#221a34;border:1px solid #5a4a6a;border-radius:5px;padding:6px 8px;cursor:pointer}
+#onlSlots .sl.on{border-color:#f0d890;background:#3a2236}#onlSlots .tx{flex:1;display:flex;flex-direction:column;min-width:0}#onlSlots .tx b{color:#fff;font-weight:normal;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#onlSlots .tx span{color:#c8bcd8;font-size:15px}
+#onlSlots .go{font:18px var(--font);background:#c0602a;color:#fff;border:1px solid #f0d890;border-radius:4px;padding:3px 10px;cursor:pointer}
+#onlSlots .del{font:16px var(--font);background:#2c2440;color:#f1e6c8;border:1px solid #5a4a6a;border-radius:4px;padding:3px 8px;cursor:pointer}#onlSlots .del.sure{background:#7a2a22;border-color:#ff9a8a;color:#fff}
+#onlSlots .out{font:17px var(--font);background:#2c2440;color:#f1e6c8;border:1px solid #5a4a6a;border-radius:4px;padding:2px;cursor:pointer}
 #onlWait button{font:17px var(--font);background:#2c2440;color:#f1e6c8;border:1px solid #5a4a6a;border-radius:4px;cursor:pointer}`;
   document.head.appendChild(st);const d=document.createElement('div');d.innerHTML=`<button id="onlBtn" type="button">🌐 <span>…</span></button><div id="onlFeed"></div>
 <div id="onlPanel" role="dialog" aria-label="Chơi online"><header>${ONL_TABS.map(([t,l])=>`<button data-t="${t}"${t===2?` aria-label="${onlSrv()?'Tài khoản':'Tên'}"`:''}>${l}</button>`).join('')}<b class="ttl">Giao dịch</b><button class="x" aria-label="Đóng">✕</button></header><div id="onlBody"></div><div id="onlPick"></div><footer></footer></div>
@@ -599,6 +634,8 @@ function onlRender(){const U=onlBuildUI();if(!ONL.open)return;U.panel.classList.
     if(!ONL.topD.length)note('Chưa có ai trên bảng. Thắng hoặc thua một trận PvP là có tên.');}
   else if(onlSrv()&&ONL.acc){note('Tài khoản: '+ONL.acc.u+'. Tên này hiện trên đầu nhân vật và trong chat.');
     note(ONL.kick?'Tài khoản đang chơi ở máy khác: tiến trình ở máy này không được lưu lên server.':ONL.upErr?'Chưa gửi được tiến trình lên server (mất mạng?), game sẽ thử lại.':'Tiến trình được lưu lên server theo tài khoản.');
+    note('Đang chơi nhân vật ô '+(ONL.slot+1)+'/'+ONL_SLOTS+'. Đổi nhân vật thì game lưu lại rồi mở màn chọn nhân vật.');
+    const q3=document.createElement('button');q3.className='b';q3.textContent='Đổi nhân vật';q3.style.marginRight='6px';q3.onclick=async()=>{q3.disabled=true;try{save();}catch(_){}await onlUpload(true);location.reload();};B.appendChild(q3);
     const q=document.createElement('button');q.className='b';q.textContent='Đăng xuất';q.onclick=()=>{q.disabled=true;onlLogout();};B.appendChild(q);
     if(ONL_DUAL){note('Chế độ online dùng bản lưu riêng. Về chế độ một người thì game tải lại, tiến trình online vẫn được lưu.');const q2=document.createElement('button');q2.className='b';q2.textContent='Về chế độ một người';q2.style.marginLeft='6px';q2.onclick=onlLeaveMode;B.appendChild(q2);}}
   else{note('Tên hiện trên đầu nhân vật và trong chat (tối đa 18 ký tự).');const inp=document.createElement('input');inp.maxLength=18;inp.value=onlNick();const sb=document.createElement('button');sb.className='b';sb.textContent='Lưu tên';

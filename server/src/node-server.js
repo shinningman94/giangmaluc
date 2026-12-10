@@ -25,7 +25,7 @@ const srv = http.createServer(async (req, res) => {
   const path = req.url.split('?')[0];
   if (!allowOrigin(req.headers.origin, process.env.ALLOW_ORIGINS)) { res.writeHead(403, H); return res.end(JSON.stringify({ err: 'origin' })); }
   if (req.method === 'OPTIONS') { res.writeHead(204, H); return res.end(); }
-  if (path.startsWith('/auth/') || path === '/save') {
+  if (path.startsWith('/auth/') || path === '/save' || path.startsWith('/save/')) {
     let raw = ''; for await (const c of req) { raw += c; if (raw.length > 2e6) break; }
     let body = null; try { body = raw ? JSON.parse(raw) : null; } catch {}
     const r = await acc.http(req.method, path, req.headers.authorization, body, req.socket.remoteAddress);
