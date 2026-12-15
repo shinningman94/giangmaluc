@@ -89,6 +89,22 @@ def build(server='', dual=False, src_path=None):
         a = "op.st.%s=(D.tn+1)*T;" % k
         if a in s:
             rep(a, a + "if(AR.pvp)onlCurse(op,'%s',op.st.%s);" % (k, k))
+    # mạng điện thoại chậm: tải hình nhân vật chính trước (cả trăm tấm hình quái tải song song làm nhân vật chính
+    # hiện thành hình vẽ tạm rất lâu), hình nhân vật chính lỗi mạng thì thử lại; hình quái tải ở nền sau khi
+    # hình bản đồ (nhà, cây) về xong (tối đa đợi 20 giây), để bản đồ không trống trơn lúc mới vào
+    if 'function loadAnims(){return Promise.all(Object.entries(ANIM_SRC).map(' in s:
+        rep('function loadAnims(){return Promise.all(Object.entries(ANIM_SRC).map(',
+            "const ONL_HEROA=['diep','linhnhi','thanhphong'];"
+            "function loadAnims(){const E=Object.entries(ANIM_SRC);"
+            "const hp=ONL.heroP=loadAnims0(E.filter(e=>ONL_HEROA.includes(e[0])));return hp.then(()=>{ONL.restP=Promise.race([imgsReady(),new Promise(r=>setTimeout(r,20000))]).catch(()=>{}).then(()=>loadAnims0(E.filter(e=>!ONL_HEROA.includes(e[0]))));});}"
+            "function loadAnims0(L){return Promise.all(L.map(")
+        rep('im.onerror=()=>res();im.src=a.src;})));}',
+            "let tr=0;im.onerror=()=>{if(ONL_HEROA.includes(id)&&++tr<5)setTimeout(()=>{im.src=a.src+'?r='+tr;},1500*tr);else res();};im.src=a.src;})));}")
+    # hình quái chưa tải xong thì sprite() ném lỗi (LOOK[id] không có), cả khung hình dừng giữa chừng:
+    # bản đồ chỉ còn nền, mất nhà cửa và bảng HUD. Trả hình trống tạm, không lưu, hình thật về thì tự thay
+    if 'function sprite(id){return SPR[id]||(SPR[id]=LOOK[id]());}' in s:
+        rep('function sprite(id){return SPR[id]||(SPR[id]=LOOK[id]());}',
+            "function sprite(id){if(SPR[id])return SPR[id];if(typeof LOOK[id]!=='function'){if(!sprite.e){sprite.e=document.createElement('canvas');sprite.e.width=sprite.e.height=1;}return sprite.e;}return SPR[id]=LOOK[id]();}")
     rep('/* ---------- main loop ---------- */', onl + '\n/* ---------- main loop ---------- */')
     return s
 

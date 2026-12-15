@@ -514,7 +514,7 @@ LOOK.vuong=()=>spr(80,76,P=>{
   P.r(31,7,20,4,'#d9b45a');P.poly([[31,7],[33,1],[35,7]],'#d9b45a');P.poly([[38,7],[41,0],[44,7]],'#d9b45a');P.poly([[47,7],[49,1],[51,7]],'#d9b45a');P.r(40,8,2,2,'#c7413b');
 });
 const SPR={};
-function sprite(id){return SPR[id]||(SPR[id]=LOOK[id]());}
+function sprite(id){if(SPR[id])return SPR[id];if(typeof LOOK[id]!=='function'){if(!sprite.e){sprite.e=document.createElement('canvas');sprite.e.width=sprite.e.height=1;}return sprite.e;}return SPR[id]=LOOK[id]();}
 
 /* ---------- hand-drawn sprite sheets supplied by the player (Ma Đèn Lồng) ---------- */
 /* fd: which way each frame faces in the source art (1 right, -1 left, 0 front); frames facing left are flipped so every unit faces its opponent */
@@ -700,7 +700,7 @@ ANIM_SRC.thanhphong={n:11,w:480,h:352,box:[112, 90, 120, 240],sc:0.26667,hmk:.13
   pose:{"idle":0,"ready":5,"guard":7,"turn":0,"raise":5,"breath":5,"halo":5,"dash":6,"sweep":6,"shock":8,"hit":8,"down":9,"rec":9,"back":0,"w0":1,"w1":2,"w2":3,"w3":4},
   seq:{"walk":[1,2,3,4],"ready":[5],"raise":[5],"sweep":[5,6,7],"dash":[5,6],"hit":[8],"down":[8,9,10],"guard":[7]},
   lp:{"atk":[5,5,6,6,7],"walk":[1,2,3,4],"idle":[0,0,0,0]},src:'img/rd_thanhphong.png'};
-function loadAnims(){return Promise.all(Object.entries(ANIM_SRC).map(([id,a])=>new Promise(res=>{const im=new Image();
+const ONL_HEROA=['diep','linhnhi','thanhphong'];function loadAnims(){const E=Object.entries(ANIM_SRC);const hp=ONL.heroP=loadAnims0(E.filter(e=>ONL_HEROA.includes(e[0])));return hp.then(()=>{ONL.restP=Promise.race([imgsReady(),new Promise(r=>setTimeout(r,20000))]).catch(()=>{}).then(()=>loadAnims0(E.filter(e=>!ONL_HEROA.includes(e[0]))));});}function loadAnims0(L){return Promise.all(L.map(([id,a])=>new Promise(res=>{const im=new Image();
   if(!HQ&&a.lo)a={...a,src:a.lo,w:a.w/2,h:a.h/2,box:a.box.map(v=>v/2),sc:a.sc*2};
   im.onload=()=>{const fr=[];
     /* v15.1: hình quái cắt lại 2x nên khung được tạo khi cần và chỉ giữ cho 16 loài dùng gần nhất (đỡ tốn bộ nhớ máy yếu) */
@@ -709,7 +709,7 @@ function loadAnims(){return Promise.all(Object.entries(ANIM_SRC).map(([id,a])=>n
     const[bx,by,bw,bh]=a.box,s=document.createElement('canvas');s.width=Math.round(bw*a.sc);s.height=Math.round(bh*a.sc);const x=s.getContext('2d');
     x.imageSmoothingQuality='high';if(nativeLeft(a,0)){x.translate(s.width,0);x.scale(-1,1);}x.drawImage(im,bx,by,bw,bh,0,0,s.width,s.height);try{const d=x.getImageData(0,0,s.width,s.height);for(let i=3;i<d.data.length;i+=4)d.data[i]=d.data[i]<110?0:255;x.putImageData(d,0,0);}catch(e){}
     if(a.seq&&a.seq.walk){a.pose={...a.pose};a.seq.walk.forEach((v,j)=>a.pose['w'+j]=v);}/* v16.2: khung đi bộ cho đồng hành */
-    ANIM[id]={...a,fr,im,cut:null,src:null,lo:null};SPR[id]=s;for(const k in MINI)if(k===id)delete MINI[k];res();};im.onerror=()=>res();im.src=a.src;})));}
+    ANIM[id]={...a,fr,im,cut:null,src:null,lo:null};SPR[id]=s;for(const k in MINI)if(k===id)delete MINI[k];res();};let tr=0;im.onerror=()=>{if(ONL_HEROA.includes(id)&&++tr<5)setTimeout(()=>{im.src=a.src+'?r='+tr;},1500*tr);else res();};im.src=a.src;})));}
 function animCut(im,a,i){const k=document.createElement('canvas');k.width=a.w;k.height=a.h;const q=a.cols||1e9;k.getContext('2d').drawImage(im,(i%q)*a.w,Math.floor(i/q)*a.h,a.w,a.h,0,0,a.w,a.h);return k;}
 const ANIMLRU=[];
 function animFr(id,i){const A=ANIM[id];if(!A.cut){A.cut=[];for(let j=0;j<A.n;j++)A.cut.push(animCut(A.im,A,j));
@@ -7314,7 +7314,10 @@ async function onlBoot(){ONL.gate=1;/* Đổi nhân vật: tải lại trang r�
 /* màn chọn nhân vật: 3 ô, mỗi ô một hành trình riêng (bản lưu riêng trên server) */
 function onlSlotInfo(s){try{const o=JSON.parse(onlLS(onlSK(s))||'null'),G=o&&o.G;if(!G||!G.party)return null;const h=G.party.find(u=>u&&u.id==='diep'),g=G.look&&G.look.g|0,H=typeof HEROS!=='undefined'&&HEROS[g];
   return{n:onlClean(G.hn||(G.look&&G.look.nm)||(h&&h.name)||'Minh Dạ').slice(0,18),cls:H?H.n:'Minh Dạ',lv:h?h.lv|0:1};}catch(_){return null;}}
-function onlSlotUse(s){ONL.slot=s;onlLS('gms-onl-slot',String(s));KEY=onlSK(s);SAVED=loadSave();if(SAVED)continueGame();else startNew();}
+async function onlSlotUse(s){ONL.slot=s;onlLS('gms-onl-slot',String(s));KEY=onlSK(s);SAVED=loadSave();
+  /* mạng chậm: đợi hình nhân vật chính về hẳn rồi mới vào, không thì nhân vật hiện thành hình vẽ tạm */if(!ANIM.diep&&ONL.heroP){onlWaitMsg('Đang tải hình nhân vật...');try{await ONL.heroP;}catch(_){}onlWaitMsg(null);}
+  if(SAVED)continueGame();else startNew();}
+function onlWaitMsg(t){let d=document.getElementById('onlLoadMsg');if(!t){if(d)d.remove();return;}if(!d){d=document.createElement('div');d.id='onlLoadMsg';d.style.cssText='position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#07040ecc;color:#ffe8a0;font:22px var(--font)';document.body.appendChild(d);}d.textContent=t;}
 function onlSlotPick(){if(document.getElementById('onlSlots')||!ONL.acc)return;onlBuildUI();held.length=0;const d=document.createElement('div');d.id='onlSlots';document.body.appendChild(d);
   for(const ev of['keyup','pointerdown','touchstart','wheel'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
   d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){const b=d.querySelector('.sl.on .go');if(b)b.click();}});
