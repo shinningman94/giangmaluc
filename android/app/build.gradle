@@ -10,8 +10,8 @@ android {
         applicationId 'vn.vuaphapsu.game'
         minSdk 21
         targetSdk 34
-        versionCode 291
-        versionName '16.50'
+        versionCode 292
+        versionName '16.90'
     }
 
     buildTypes {
