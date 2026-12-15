@@ -118,7 +118,10 @@ async function onlBoot(){ONL.gate=1;/* Đổi nhân vật: tải lại trang r�
 /* màn chọn nhân vật: 3 ô, mỗi ô một hành trình riêng (bản lưu riêng trên server) */
 function onlSlotInfo(s){try{const o=JSON.parse(onlLS(onlSK(s))||'null'),G=o&&o.G;if(!G||!G.party)return null;const h=G.party.find(u=>u&&u.id==='diep'),g=G.look&&G.look.g|0,H=typeof HEROS!=='undefined'&&HEROS[g];
   return{n:onlClean(G.hn||(G.look&&G.look.nm)||(h&&h.name)||'Minh Dạ').slice(0,18),cls:H?H.n:'Minh Dạ',lv:h?h.lv|0:1};}catch(_){return null;}}
-function onlSlotUse(s){ONL.slot=s;onlLS('gms-onl-slot',String(s));KEY=onlSK(s);SAVED=loadSave();if(SAVED)continueGame();else startNew();}
+async function onlSlotUse(s){ONL.slot=s;onlLS('gms-onl-slot',String(s));KEY=onlSK(s);SAVED=loadSave();
+  /* mạng chậm: đợi hình nhân vật chính về hẳn rồi mới vào, không thì nhân vật hiện thành hình vẽ tạm */if(!ANIM.diep&&ONL.heroP){onlWaitMsg('Đang tải hình nhân vật...');try{await ONL.heroP;}catch(_){}onlWaitMsg(null);}
+  if(SAVED)continueGame();else startNew();}
+function onlWaitMsg(t){let d=document.getElementById('onlLoadMsg');if(!t){if(d)d.remove();return;}if(!d){d=document.createElement('div');d.id='onlLoadMsg';d.style.cssText='position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#07040ecc;color:#ffe8a0;font:22px var(--font)';document.body.appendChild(d);}d.textContent=t;}
 function onlSlotPick(){if(document.getElementById('onlSlots')||!ONL.acc)return;onlBuildUI();held.length=0;const d=document.createElement('div');d.id='onlSlots';document.body.appendChild(d);
   for(const ev of['keyup','pointerdown','touchstart','wheel'])d.addEventListener(ev,e=>e.stopPropagation(),{passive:true});
   d.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){const b=d.querySelector('.sl.on .go');if(b)b.click();}});
