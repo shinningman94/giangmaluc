@@ -108,10 +108,13 @@ async function onlUpload(force,key){if(!ONL.acc||ONL.kick||(!ONLM&&!key))return;
 setInterval(()=>{if(ONLM)onlUpload();},20000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ONLM&&ONL.acc){try{save();}catch(_){}onlUpload();}});
 /* đăng nhập (nếu chưa) rồi tải bản lưu; false nếu người chơi bỏ qua hoặc không nối được server */
-async function onlLogin(){for(let i=0;i<4;i++){if(!ONL.acc&&!await onlAuthAsk())return false;
+async function onlLogin(){for(let i=0;i<4;i++){if((!ONL.acc||!i)&&!await onlAuthAsk())return false;
   try{if(await onlSync())return true;}catch(e){toast('Không nối được server online, thử lại sau');return false;}}return false;}
 /* bản do server phục vụ (không có chế độ một người): màn hình đầu chỉ có nút đăng nhập cho tới khi xong */
-async function onlBoot(){ONL.gate=1;if(await onlLogin()){ONL.gate=0;onlConnect();onlSlotPick();}else ONL.gate=2;}
+async function onlBoot(){ONL.gate=1;/* Đổi nhân vật: tải lại trang rồi vào thẳng màn chọn nhân vật, không xem lại video, không hỏi đăng nhập */
+  let sw=0;try{sw=sessionStorage.getItem('gms-onl-swap');sessionStorage.removeItem('gms-onl-swap');}catch(_){}
+  if(sw&&ONL.acc){try{if(scene==='trailer'&&typeof trlEnd==='function')trlEnd();}catch(_){}try{if(await onlSync()){ONL.gate=0;onlConnect();onlSlotPick();return;}}catch(_){}}
+  /* chờ hết video giới thiệu rồi mới hiện đăng nhập */while(scene==='trailer')await new Promise(r=>setTimeout(r,150));if(await onlLogin()){ONL.gate=0;onlConnect();onlSlotPick();}else ONL.gate=2;}
 /* màn chọn nhân vật: 3 ô, mỗi ô một hành trình riêng (bản lưu riêng trên server) */
 function onlSlotInfo(s){try{const o=JSON.parse(onlLS(onlSK(s))||'null'),G=o&&o.G;if(!G||!G.party)return null;const h=G.party.find(u=>u&&u.id==='diep'),g=G.look&&G.look.g|0,H=typeof HEROS!=='undefined'&&HEROS[g];
   return{n:onlClean(G.hn||(G.look&&G.look.nm)||(h&&h.name)||'Minh Dạ').slice(0,18),cls:H?H.n:'Minh Dạ',lv:h?h.lv|0:1};}catch(_){return null;}}
@@ -151,7 +154,7 @@ async function onlGButton(box,cb){if(!onlGok())return;const id=await onlGcfg();i
   ONL.gcb=cb;box.hidden=false;const el=box.querySelector('.gbtn');
   google.accounts.id.renderButton(el,{type:'standard',theme:'filled_black',size:'large',text:'continue_with',shape:'rectangular',logo_alignment:'left',locale:'vi',width:Math.max(200,Math.min(320,el.clientWidth||300))});}
 function onlAuthAsk(){onlBuildUI();held.length=0;return new Promise(done=>{
-  const d=document.createElement('div');d.id='onlAuth';d.innerHTML=`<form autocomplete="on" class="f1"><h3>Giáng Ma Sư Online</h3><div class="gbox" hidden><div class="gbtn"></div><p class="or">hoặc dùng tên đăng nhập</p></div><nav><button type="button" data-m="0">Đăng nhập</button><button type="button" data-m="1">Đăng ký</button></nav>
+  const d=document.createElement('div');d.id='onlAuth';d.innerHTML=`<form autocomplete="on" class="f1"><h3>Giáng Ma Sư Online</h3><div class="cont" hidden><button class="cgo" type="button"></button><p class="or">hoặc đăng nhập / đăng ký tài khoản khác</p></div><div class="gbox" hidden><div class="gbtn"></div><p class="or">hoặc dùng tên đăng nhập</p></div><nav><button type="button" data-m="0">Đăng nhập</button><button type="button" data-m="1">Đăng ký</button></nav>
 <label>Tên đăng nhập<input name="username" autocomplete="username" maxlength="16" autocapitalize="off" spellcheck="false"></label>
 <label>Mật khẩu<input name="password" type="password" maxlength="64"></label><label class="r2">Nhập lại mật khẩu<input name="password2" type="password" maxlength="64" autocomplete="new-password"></label>
 <p class="err"></p><button class="go" type="submit">Đăng nhập</button><button class="back" type="button">${ONL_DUAL?'Quay lại':'Để sau'}</button>
@@ -168,6 +171,8 @@ function onlAuthAsk(){onlBuildUI();held.length=0;return new Promise(done=>{
   const close=v=>{ONL.gcb=null;d.remove();try{cv.focus();}catch(_){}done(v);};
   const okAcc=r=>{ONL.acc={u:r.d.u,tok:r.d.tok};onlLS('gms-onl-acc',JSON.stringify(ONL.acc));onlLS('gms-onl-last',r.d.u);sfx('ok');close(true);};
   $('.back').onclick=()=>close(false);
+  /* máy đã có phiên đăng nhập: một nút vào thẳng, vẫn đổi được sang tài khoản khác */
+  if(ONL.acc){$('.cont').hidden=false;$('.cgo').textContent='Vào game: '+ONL.acc.u;$('.cgo').onclick=()=>{sfx('ok');close(true);};setMode(0);iu.value='';}
   /* Google: lần đầu server hỏi tên (f2), hoặc cho liên kết với tài khoản cũ bằng mật khẩu */
   let gcred='',glink=0;const $2=q=>f2.querySelector(q),[gn,glu,glp]=f2.querySelectorAll('input');
   const gMode=m=>{glink=m;f2.querySelectorAll('.gn').forEach(x=>x.style.display=m?'none':'');f2.querySelectorAll('.gl').forEach(x=>x.style.display=m?'':'none');
@@ -550,6 +555,7 @@ function onlBuildUI(){if(ONL.ui)return ONL.ui;const st=document.createElement('s
 #onlAuth .go{font:20px var(--font);background:#c0602a;color:#fff;border:1px solid #f0d890;border-radius:4px;padding:4px;cursor:pointer}#onlAuth .go:disabled{opacity:.6}
 #onlAuth .back{font:17px var(--font);background:#2c2440;color:#f1e6c8;border:1px solid #5a4a6a;border-radius:4px;padding:2px;cursor:pointer}
 #onlAuth .gbox{display:flex;flex-direction:column;align-items:center;gap:4px}#onlAuth .gbox[hidden],#onlAuth form[hidden]{display:none}#onlAuth .gbtn{width:100%;display:flex;justify-content:center;min-height:44px}
+#onlAuth .cont{display:flex;flex-direction:column;align-items:stretch;gap:4px}#onlAuth .cont[hidden]{display:none}#onlAuth .cont .or{text-align:center}#onlAuth .cgo{font:20px var(--font);background:#c0602a;color:#fff;border:1px solid #f0d890;border-radius:4px;padding:4px;cursor:pointer}
 #onlAuth .or{margin:0;color:#a397b6;font-size:15px}
 #onlAuth .err{margin:0;min-height:1.1em;color:#ff9a8a;font-size:16px}#onlAuth .note{margin:0;color:#a397b6;font-size:15px}
 #onlSlots{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:#07040ecc;touch-action:auto}
@@ -635,7 +641,7 @@ function onlRender(){const U=onlBuildUI();if(!ONL.open)return;U.panel.classList.
   else if(onlSrv()&&ONL.acc){note('Tài khoản: '+ONL.acc.u+'. Tên này hiện trên đầu nhân vật và trong chat.');
     note(ONL.kick?'Tài khoản đang chơi ở máy khác: tiến trình ở máy này không được lưu lên server.':ONL.upErr?'Chưa gửi được tiến trình lên server (mất mạng?), game sẽ thử lại.':'Tiến trình được lưu lên server theo tài khoản.');
     note('Đang chơi nhân vật ô '+(ONL.slot+1)+'/'+ONL_SLOTS+'. Đổi nhân vật thì game lưu lại rồi mở màn chọn nhân vật.');
-    const q3=document.createElement('button');q3.className='b';q3.textContent='Đổi nhân vật';q3.style.marginRight='6px';q3.onclick=async()=>{q3.disabled=true;try{save();}catch(_){}await onlUpload(true);location.reload();};B.appendChild(q3);
+    const q3=document.createElement('button');q3.className='b';q3.textContent='Đổi nhân vật';q3.style.marginRight='6px';q3.onclick=async()=>{q3.disabled=true;try{save();}catch(_){}await onlUpload(true);try{sessionStorage.setItem('gms-onl-swap','1');}catch(_){}location.reload();};B.appendChild(q3);
     const q=document.createElement('button');q.className='b';q.textContent='Đăng xuất';q.onclick=()=>{q.disabled=true;onlLogout();};B.appendChild(q);
     if(ONL_DUAL){note('Chế độ online dùng bản lưu riêng. Về chế độ một người thì game tải lại, tiến trình online vẫn được lưu.');const q2=document.createElement('button');q2.className='b';q2.textContent='Về chế độ một người';q2.style.marginLeft='6px';q2.onclick=onlLeaveMode;B.appendChild(q2);}}
   else{note('Tên hiện trên đầu nhân vật và trong chat (tối đa 18 ký tự).');const inp=document.createElement('input');inp.maxLength=18;inp.value=onlNick();const sb=document.createElement('button');sb.className='b';sb.textContent='Lưu tên';
