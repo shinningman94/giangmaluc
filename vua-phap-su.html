@@ -5998,7 +5998,7 @@ function grdOf(T,ti){if(T.grd)return T.grd;const L=[];T.grd=L;if(!WD.road||!WD.t
     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*MW+x+dx;if(WD.tz[j]!==id&&WD.road[j]&&!ent.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<5))ent.push({x,y,dx,dy});}}
   let n=0;const nm=()=>'Lính '+GRDN[Math.floor(hash(ti,n++,G.seed+611)*GRDN.length)];
   for(const e of ent.slice(0,4)){const px=e.dy?1:0,py=e.dy?0:1;
-    for(const sd of[-1,1]){let put=null;for(let d=1;d<=3&&!put;d++)for(const k of[0,1]){const x=e.x+px*sd*d-e.dx*k,y=e.y+py*sd*d-e.dy*k;if(ok(x,y)){put={x,y};break;}}
+    /*GRDG93*/const KS=e.dy?(e.dy<0?[2,3]:[3,4]):[0,1];for(const sd of[-1,1]){let put=null;for(let d=1;d<=3&&!put;d++)for(const k of KS){const x=e.x+px*sd*d-e.dx*k,y=e.y+py*sd*d-e.dy*k;if(ok(x,y)){put={x,y};break;}}
       if(put)L.push({x:put.x,y:put.y,hx:put.x,hy:put.y,ti,vi:'g'+L.length,vil:true,grd:'g',name:nm(),k:'grd'});}}
   /* v16.21 (người chơi: lính canh đi tuần toàn bộ trong làng): điểm tuần xếp thành 2 vòng (ngoài sát rào, trong quanh sân) và
      mỗi lính đi lần lượt qua các điểm, người theo chiều kim đồng hồ, người ngược lại, nên đi khắp làng */
