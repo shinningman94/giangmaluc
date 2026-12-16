@@ -650,7 +650,7 @@ ANIM_SRC.cung_thu={n:8,w:250,h:272,box:[46,24,188,246],sc:.5/2,fd:[1,1,1,1,-1,1,
   src:'img/cung_thu.png',lo:'img/cung_thu_lo.png'};
 LOOK.cung_thu=()=>LOOK.kiem_si();
 /* Minh Dạ (nhân vật chính, id vẫn là diep) cùng hồ ly linh: 0 đứng, 1 thủ thế, 2 giơ kiếm, 3 chém, 4 thu kiếm, 5 giật mình, 6-7 nhăn đau, 8 gượng dậy, 9-11 bước đi (0,9,10,11 là vòng đi bộ) */
-ANIM_SRC.diep={n:11,w:480,h:352,box:[112, 90, 120, 240],sc:0.26667,hmk:.113/*v16.91: nhân vật chính trên bản đồ cao bằng dân làng*/,calm:true,
+ANIM_SRC.diep={n:11,w:480,h:352,box:[112, 90, 120, 240],sc:0.26667,hmk:.095/*v16.92: nhân vật chính trên bản đồ thấp hơn dân làng người lớn một chút (người chơi thấy vẫn to)*/,calm:true,
   pose:{"idle":0,"ready":5,"guard":5,"turn":0,"raise":5,"breath":5,"halo":5,"dash":7,"sweep":6,"shock":9,"hit":9,"down":10,"rec":10,"back":0,"w0":1,"w1":2,"w2":3,"w3":4},
   seq:{"walk":[1,2,3,4],"ready":[5],"raise":[5],"sweep":[5,6,8],"dash":[5,7],"hit":[9],"down":[9,10],"guard":[5]},
   lp:{"atk":[5,5,6,6,8],"walk":[1,2,3,4],"idle":[0,0,0,0]},src:'img/rd_minhda.png'};
@@ -692,12 +692,12 @@ let HQ=true;try{HQ=localStorage.getItem('gms-hq')!=='0';}catch(e){}
 /* v16.63: linhno (Xác Chết hạng C) từ tấm của người chơi, cắt kiểu Hàn Mặc */ANIM_SRC.linhno={n:51,w:374,h:214,box:[111,0,153,214],sc:0.23364,fd:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,1,1,1,1,0,0,0],pose:{idle:0,walk:6,ready:18,turn:1,back:45,dash:13,throw:19,sweep:25,spin:37,breath:22,halo:33,guard:44,hit:45,down:47,phantom:30,pillar:43,quake:42,wave:28,raise:41},seq:{walk:[5,6,7,8],dash:[11,12,13,14],throw:[18,19],sweep:[24,25],spin:[36,37],breath:[21,22],halo:[33,48],guard:[44,40],hit:[45,46],down:[46,47],phantom:[31,39],pillar:[42,43],quake:[41,42],wave:[27,28],raise:[17,41]},src:'img/linhno.png',lo:'img/linhno_lo.png'};
 /* v16.63: linhkiem (Xác Chết hạng B) từ tấm của người chơi, cắt kiểu Hàn Mặc */ANIM_SRC.linhkiem={n:53,w:258,h:207,box:[54,0,150,206],sc:0.24272,fd:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0],pose:{idle:0,walk:7,ready:20,turn:1,back:47,dash:13,throw:26,sweep:24,spin:37,breath:22,halo:50,guard:38,hit:47,down:49,phantom:29,pillar:42,quake:44,wave:19,raise:18},seq:{walk:[6,7,8,9],dash:[11,12,13,14],sweep:[23,24],throw:[25,26],spin:[36,37],breath:[21,22],halo:[45,50],guard:[38,39,40],hit:[47,48],down:[48,49],phantom:[28,29,30],pillar:[42,43],quake:[33,44],wave:[18,19],raise:[17,18]},src:'img/linhkiem.png',lo:'img/linhkiem_lo.png'};
 /* v16.68: nữ chính Linh Nhi (tấm 41 khung xếp lưới 9 cột), thay ANIM.diep khi tạo hình chọn Nữ */
-ANIM_SRC.linhnhi={n:11,w:480,h:352,box:[112, 90, 120, 240],sc:0.26667,hmk:.113/*v16.91: nhân vật chính trên bản đồ cao bằng dân làng*/,calm:true,
+ANIM_SRC.linhnhi={n:11,w:480,h:352,box:[112, 90, 120, 240],sc:0.26667,hmk:.095/*v16.92: nhân vật chính trên bản đồ thấp hơn dân làng người lớn một chút (người chơi thấy vẫn to)*/,calm:true,
   pose:{"idle":0,"ready":5,"guard":8,"turn":0,"raise":5,"breath":5,"halo":5,"dash":6,"sweep":6,"shock":9,"hit":7,"down":10,"rec":10,"back":0,"w0":1,"w1":2,"w2":3,"w3":4},
   seq:{"walk":[1,2,3,4],"ready":[5],"raise":[5],"sweep":[5,6],"dash":[5,6],"hit":[7,9],"down":[9,10],"guard":[8]},
   lp:{"atk":[5,5,6,6,6],"walk":[1,2,3,4],"idle":[0,0,0,0]},src:'img/rd_linhnhi.png'};
 /* v16.71: nam chính Thanh Phong (tấm 40 khung, lưới 8 cột), chọn ở bước tạo hình */
-ANIM_SRC.thanhphong={n:11,w:480,h:352,box:[112, 90, 120, 240],sc:0.26667,hmk:.113/*v16.91: nhân vật chính trên bản đồ cao bằng dân làng*/,calm:true,
+ANIM_SRC.thanhphong={n:11,w:480,h:352,box:[112, 90, 120, 240],sc:0.26667,hmk:.095/*v16.92: nhân vật chính trên bản đồ thấp hơn dân làng người lớn một chút (người chơi thấy vẫn to)*/,calm:true,
   pose:{"idle":0,"ready":5,"guard":7,"turn":0,"raise":5,"breath":5,"halo":5,"dash":6,"sweep":6,"shock":8,"hit":8,"down":9,"rec":9,"back":0,"w0":1,"w1":2,"w2":3,"w3":4},
   seq:{"walk":[1,2,3,4],"ready":[5],"raise":[5],"sweep":[5,6,7],"dash":[5,6],"hit":[8],"down":[8,9,10],"guard":[7]},
   lp:{"atk":[5,5,6,6,7],"walk":[1,2,3,4],"idle":[0,0,0,0]},src:'img/rd_thanhphong.png'};
