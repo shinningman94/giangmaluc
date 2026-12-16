@@ -1112,7 +1112,7 @@ function cactDraw(v){const S=6,W=16,H=v===2?14:v===1?20:24,k=document.createElem
     g.fillStyle='#ff7aa0';if(!v){g.beginPath();g.arc(W/2,top-1,1,0,7);g.fill();g.fillStyle='#ffe070';g.beginPath();g.arc(W/2,top-1,.4,0,7);g.fill();}}
   return{k,w:W,h:H};}
 function cactusArt(x,y){const v=Math.floor(hash(x,y,95)*3);return CACT[v]||(CACT[v]=cactDraw(v));}
-function floraOb(o,x,y){const[kind,pal]=o.split(':');let set=kind,v='';
+/*TREE94*/const TREE94=1.15,TREEK94={round:1,lime:1,pine:1,dead:1,palm:1,sakura:1};function floraOb(o,x,y){const F=floraObT(o,x,y);if(!F)return F;const[kind,pal]=o.split(':');if(TREEK94[kind]||(kind==='P'&&pal&&pal.startsWith('t_')&&pal!=='t_bush2'&&pal!=='t_bonsai'))return{k:F.k,w:F.w*TREE94,h:F.h*TREE94};return F;}function floraObT(o,x,y){const[kind,pal]=o.split(':');let set=kind,v='';
   if(kind==='cactus')return cactusArt(x,y);
   const bi=WD.bio?WD.bio[y*MW+x]:0;
   if(kind==='mesa'){set='rock';v='sand';const i=flPick(set,x,y,91);if(typeof i==='string'){const A=rdPart(i,v);return A?{k:A.k,w:A.lw*1.4,h:A.lh*1.4}:null;}return i<0?null:flPart(i,v);}
