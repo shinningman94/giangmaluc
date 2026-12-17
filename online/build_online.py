@@ -70,7 +70,7 @@ def build(server='', dual=False, src_path=None):
         # 16.76+: màn tạo nhân vật đã có ô "Tên nhân vật"; bản online điền sẵn tên tài khoản vào đó, không hỏi tên riêng nữa
         rep('async function startNew(){newGame();const LK=await lookAsk(null,true);',
             "async function startNew(){newGame();const LK=await lookAsk(ONLM?Object.assign(lookDef(0),{nm:onlHeroDef()}):null,true);"
-            "if(LK&&ONLM)onlHeroSet(LK.nm||(HEROS[LK.g]?HEROS[LK.g].n:'Minh Dạ'));")
+            "if(LK&&ONLM)onlHeroSet(LK.nm||(typeof isCC==='function'&&isCC(LK)?onlHeroDef():(HEROS[LK.g]?HEROS[LK.g].n:'Minh Dạ')));")
     else:
         rep('async function startNew(){newGame();',
             "async function startNew(){let hn;if(ONLM&&!(hn=await onlHeroAsk(onlHeroDef())))return;newGame();if(hn)onlHeroSet(hn);")
