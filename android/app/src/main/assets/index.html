@@ -1120,7 +1120,7 @@ function cactusArt(x,y){const v=Math.floor(hash(x,y,95)*3);return CACT[v]||(CACT
   if(bi===2&&kind==='dead')return null;
   return floraOb0(o,x,y,'');}
 /* v11.9.2: người chơi muốn miếu hoang, hang quỷ trên bản đồ to hơn */
-const PSCALE={qmieu:1.5};
+const PSCALE={qmieu:1.8/*v16.96: miếu hoang to hơn*/};
 function floraOb0(o,x,y,vv){const[kind,pal]=o.split(':');let set=kind,v=vv;
   if(kind==='X')return{k:QX,w:1,h:1};if(o==='P:stilt')return stiltArt();
   if(kind==='P'&&pal.startsWith('t_')){const nm=pal.slice(2),A=blPart(nm);const m=nm==='bush2'||nm==='bonsai'?1.3:1;/* v16.45: người chơi muốn cây trong làng to bằng cây bên ngoài (cùng ảnh oak/sakura2/banana/oak3, nay cùng cỡ 1; trước .85, gốc .62) */return A?{k:A.k,w:A.lw*m,h:A.lh*m}:null;}
@@ -5709,8 +5709,8 @@ function bldSpr(b){const gch=WD.g[b.fy]&&WD.g[b.fy][b.dx]||'.',key=b.t+b.v+gch;i
 /* v6.5: cổng làng mái ngói treo đèn lồng, vẽ đè lên đường ở chỗ đường đi vào làng */
 let GROW=null,GROWD=null;
 function gateRow(){if(GROWD===WD)return GROW;GROWD=WD;GROW=new Map();for(const t of WD.towns||[])for(const q of t.gates||[]){if(!GROW.has(q.y))GROW.set(q.y,[]);GROW.get(q.y).push(q);}return GROW;}
-function drawGates(y,camX,camY){const l=gateRow().get(y);if(!l)return;const A=ctPart('tamquan',80)||rdPart('gate');if(!A)return;
-  for(const q of l){if(!seen[q.y*MW+q.x])continue;const dw=A.ct?(q.w2?88:80):(q.w2?68:60),dh=Math.round(A.h*dw/A.w),sx=q.x*TS-camX+8+(q.w2||0)*8-dw/2,sy=q.y*TS-camY+24-dh;if(sx>W||sx+dw<0)continue;c.drawImage(A.k,Math.round(sx),sy,dw,dh);}}
+function drawGates(y,camX,camY){const l=gateRow().get(y);if(!l)return;/*GATE96*/const A=ctPart('tamquan',106)||rdPart('gate');if(!A)return;
+  for(const q of l){if(!seen[q.y*MW+q.x])continue;const dw=A.ct?(q.w2?106:96):(q.w2?82:72),dh=Math.round(A.h*dw/A.w),sx=q.x*TS-camX+8+(q.w2||0)*8-dw/2,sy=q.y*TS-camY+24-dh;if(sx>W||sx+dw<0)continue;c.drawImage(A.k,Math.round(sx),sy,dw,dh);}}
 function drawBldRow(y,camX,camY){dkRow(y,camX,camY);drawPhongDo(y,camX,camY);drawGates(y,camX,camY);if(!WD.bRow)return;const l=WD.bRow.get(y);if(!l)return;
   for(const b of l){const sx=b.x*TS-camX,sy=(b.y+b.h)*TS-camY;if(sx>W+20||sx+b.w*TS<-20)continue;
     let vis=false;for(let x=b.x;x<b.x+b.w&&!vis;x++)for(let yy=b.y;yy<b.y+b.h;yy++)if(seen[yy*MW+x]){vis=true;break;}if(!vis)continue;
@@ -6011,7 +6011,7 @@ function grdOf(T,ti){if(T.grd)return T.grd;const L=[];T.grd=L;if(!WD.road||!WD.t
     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*MW+x+dx;if(WD.tz[j]!==id&&WD.road[j]&&!ent.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<5))ent.push({x,y,dx,dy});}}
   let n=0;const nm=()=>'Lính '+GRDN[Math.floor(hash(ti,n++,G.seed+611)*GRDN.length)];
   for(const e of ent.slice(0,4)){const px=e.dy?1:0,py=e.dy?0:1;
-    /*GRDG93*/const KS=e.dy?(e.dy<0?[2,3]:[3,4]):[0,1];for(const sd of[-1,1]){let put=null;for(let d=1;d<=3&&!put;d++)for(const k of KS){const x=e.x+px*sd*d-e.dx*k,y=e.y+py*sd*d-e.dy*k;if(ok(x,y)){put={x,y};break;}}
+    /*GRDG93*/const KS=e.dy?(e.dy<0?[2,3]:[4,5]):[0,1];for(const sd of[-1,1]){let put=null;for(let d=1;d<=3&&!put;d++)for(const k of KS){const x=e.x+px*sd*d-e.dx*k,y=e.y+py*sd*d-e.dy*k;if(ok(x,y)){put={x,y};break;}}
       if(put)L.push({x:put.x,y:put.y,hx:put.x,hy:put.y,ti,vi:'g'+L.length,vil:true,grd:'g',name:nm(),k:'grd'});}}
   /* v16.21 (người chơi: lính canh đi tuần toàn bộ trong làng): điểm tuần xếp thành 2 vòng (ngoài sát rào, trong quanh sân) và
      mỗi lính đi lần lượt qua các điểm, người theo chiều kim đồng hồ, người ngược lại, nên đi khắp làng */
