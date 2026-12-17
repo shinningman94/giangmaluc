@@ -2702,7 +2702,7 @@ function wildGroup(n,lvB=0){const z=zoneAt(PL.x),lv=lvAt(PL.x),wet=tileG(PL.x,PL
 /* v14.5: cài đặt chiến đấu né quái hoang cao hơn Minh Dạ từ SET.av cấp */
 let AVT=-9e9;
 function avoidLv(lv){if(!SET.av||lv<diep().lv+SET.av)return false;if(time-AVT>2500){AVT=time;toast('Né tránh quái cấp '+lv+' (mạnh hơn '+(lv-diep().lv)+' cấp)');}return true;}
-async function wild(){/* v15.13: trận đại chiến 2-3 quái khi có ít nhất 2 người còn sức; v16.10.1 người chơi muốn gặp nhiều hơn: 22% lên 45% */const grp=alive().length>1&&R()<.45,n=grp?(R()<.5?3:2):G.party.length>1&&R()<.3?2:1;G.wc=4;const g=wildGroup(n);if(g.every(u=>avoidLv(u.lv)))return;await startBattle(g,{kind:'wild',grp:grp||g.some(u=>u.id==='ky_si')&&alive().length>1});}
+async function wild(){/* v15.13: trận đại chiến 2-3 quái khi có ít nhất 2 người còn sức; v16.10.1 người chơi muốn gặp nhiều hơn: 22% lên 45% */const grp=alive().length>1&&R()<.8/* v16.95: 45% -> 80% */,n=grp?(R()<.5?3:2):G.party.length>1&&R()<.3?2:1;G.wc=4;const g=wildGroup(n);if(g.every(u=>avoidLv(u.lv)))return;await startBattle(g,{kind:'wild',grp:grp||g.some(u=>u.id==='ky_si')&&alive().length>1});}
 async function patrol(g){G.wc=4;await say('Tiếng xích sắt kéo lê... Một toán quỷ sai tuần đêm chặn đường!');g=g||wildGroup(R()<.5?2:1,1);g.forEach(u=>u.pat=true);await startBattle(g,{kind:'pat'});}
 function patrolRun(){const g=wildGroup(R()<.5?2:1,1);if(g.some(u=>hidR(u.id)))return patrol(g);/* v15.26: quái hạng A/S không chạy trên bản đồ, gặp thẳng */roadRunner(()=>patrol(g),{id:g[0].id});}
 function meetRun(){const r=ri(0,2);roadRunner(()=>meet(r),{k:['nong','co','dong'][r],pk:['nong','co','dong'][r]})/* v16.59: thôn nữ là cô gái trẻ, tiểu đồng là cậu bé */;}
