@@ -1,6 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <title>Giáng Ma Sư</title>
+<meta name="claude:search" content="Game nhập vai pixel tiếng Việt: thầy pháp đi khắp các làng, thu phục và siêu độ yêu ma, đánh theo lượt cùng đồng hành, làm nhiệm vụ kiếp nạn. Bản đồ lớn nhìn từ trên xuống, giao diện sơn mài tối. Tương tự game bắt quái, JRPG.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3503,6 +3504,20 @@ function dkRow(y,camX,camY){if(!WD.dkRow)return;if(WD.hiRow){if(y===PL.y)hiUnsti
     const sx=Math.round((o.x+o.w/2)*TS-camX-A.w/2),sy=Math.round((y+1)*TS-camY-A.h+(o.b?3:1));if(sx>W+8||sx+A.w<-8)continue;c.drawImage(A.k,sx,sy,A.w,A.h);}}
 /*DK86-END*/
 function genRegion(seed,LY=LAY5,OLD,nd){const W=genRegion0(seed,LY,OLD);try{dkNoLan(W);}catch(e){}if(!nd&&!OLD&&LY===LAY5)try{dkGen(W,seed);}catch(e){console.error(e);}return W;}
+/*GATE175*/
+/* khung hình cổng theo điểm ảnh bản đồ: mép trái, mép phải (trùng với cỡ vẽ trong drawGates) */
+function gateBox(q){const w=q.w2?106:96,m=q.x*16+8+(q.w2||0)*8;return[m-w/2,m+w/2];}
+/* dọn rào, cọc, đèn, cây nhỏ nằm trong khung cổng; ô rào sát trụ được giữ lại và cắt đúng mép khi vẽ */
+function gateClear(towns,ob,mw,mh){for(const T of towns||[])for(const q of T.gates||[]){const[L,R]=gateBox(q);
+  for(let y=q.y-3;y<=q.y+2;y++)for(let x=q.x-6;x<=q.x+6;x++){if(x<1||y<1||x>=mw-1||y>=mh-1)continue;const o=ob[y][x];if(!o||!o.startsWith('P:'))continue;
+    const n=o.slice(2),cx=x*16+8,fe=n==='fence2'||n==='fence3',hw=fe?-3:n.startsWith('t_')?17:3;
+    if(y===q.y+2&&!n.startsWith('t_'))continue;
+    if(cx+hw>L&&cx-hw<R)ob[y][x]=null;}}}
+/* rào sát cổng: trả về [mép trái, mép phải] được phép vẽ của ô rào (x,y), null nếu không đụng cổng */
+let GCW=null,GCM=null;
+function gateClip(x,y){if(GCW!==WD){GCW=WD;GCM=new Map();for(const T of WD.towns||[])for(const q of T.gates||[]){const[L,R]=gateBox(q);
+    for(let yy=q.y-3;yy<=q.y+1;yy++)for(let xx=q.x-6;xx<=q.x+6;xx++){const c0=xx*16+8;if(c0+14>L&&c0<(L+R)/2)GCM.set(yy*MW+xx,[-1e9,L+5]);else if(c0-14<R&&c0>(L+R)/2)GCM.set(yy*MW+xx,[R-5,1e9]);}}}
+  return GCM.get(y*MW+x)||null;}
 function genRegion0(seed,LY=LAY5,OLD){const{MW,MH}=LY,RNODES=LY.nodes,RGOAL=LY.goal,REDGES=LY.edges,STORY=LY.story,LAKE=LY.lake;
   const g=[],ob=[],dc=[],zone=new Uint8Array(MW*MH),bio=new Uint8Array(MW*MH);
   /* v8.1 như ảnh mẫu: Núi Quỷ Khốc phủ tuyết (bio 1), rìa ngoài Phế Tích là sa mạc (bio 2), lõi quanh Quỷ Môn Quan là Thần Ma Giới tím (bio 3) */
@@ -3593,6 +3608,12 @@ function genRegion0(seed,LY=LAY5,OLD){const{MW,MH}=LY,RNODES=LY.nodes,RGOAL=LY.g
       for(const[dx,dy]of[[6,-3],[-6,-3],[6,3],[-6,3],[7,0],[-7,0],[3,-5],[-3,-5],[3,5],[-3,5]]){const x=o.n.x+dx,y=o.n.y+dy;if(near(x,y,3))continue;if(place(x,y,'L',LTN.cd[z],{lt:'cd',li:z}))break;}}}
   /* v5.7: làng/trấn dựng sau cùng (l_town.js) */
   const TW=LY.v>=3?buildTowns({g,ob,dc,pois,road,zone,seed,nodes:RNODES,MW,MH}):{};
+  /* v17.5 (người chơi: miếu hoang chỉ ở ngoài khu an toàn): miếu nào lọt vào làng thì dời ra ven đường ngoài làng cùng vùng, giữ thứ tự trong pois */
+  if(LY.v>=5&&TW.tz){const tz=TW.tz,far=(x,y)=>{for(let dy=-9;dy<=9;dy++)for(let dx=-11;dx<=11;dx++){const X=x+dx,Y=y+dy;if(X<2||Y<2||X>=MW-2||Y>=MH-2||tz[Y*MW+X])return false;}return true;};
+    pois.forEach((p,pi)=>{if(p.k!=='L'||p.lt!=='mieu')return;let bad=false;for(let dy=-4;dy<=4&&!bad;dy++)for(let dx=-5;dx<=5;dx++)if(tz[(p.y+dy)*MW+p.x+dx]){bad=true;break;}if(!bad)return;
+      const zr=zroad[zone[p.y*MW+p.x]];for(const gap of[9,5,3]){let q=null;for(let t=0;t<900&&!q;t++){const j=zr[Math.floor(hash(pi*977+t,gap,seed+175)*zr.length)],x=j%MW,y=(j-x)/MW;
+          if(!far(x,y)||near(x,y,gap)||Math.hypot(x-RGOAL.x,y-RGOAL.y)<12)continue;q=place(x,y,'L',p.n,{lt:'mieu',li:p.li});}
+        if(q){pois.pop();p.x=q.x;p.y=q.y;break;}}});}
   /* v6.8-6.9: bớt cây quanh đường và quanh làng/điểm đến; v6.9 xếp cây như game mẫu: khối rừng liền, mép gọn, lối đi thoáng, bãi cỏ cao hình chữ nhật */
   if(LY.v>=4){const N=MW*MH,dR=new Uint8Array(N).fill(99),dA=new Uint8Array(N).fill(99),Qr=[],Qa=[];
     for(let i=0;i<N;i++){if(road[i]){dR[i]=0;Qr.push(i);}if(TW.tz&&TW.tz[i]){dA[i]=0;Qa.push(i);}}
@@ -3679,6 +3700,7 @@ function genRegion0(seed,LY=LAY5,OLD){const{MW,MH}=LY,RNODES=LY.nodes,RGOAL=LY.g
   /* v10.0 (thay v9.5): trong làng đường lát đá, khoảnh trống thành ruộng rau / ruộng lúa có rào thấp, còn lại là cỏ */
   if(TW.tz)townFields({g,ob,dc,pois,road,tz:TW.tz,seed,MW,MH,towns:TW.towns});
   if(TW.tz&&LY.v>=5)townTrees({g,ob,dc,pois,road,tz:TW.tz,seed,MW,MH,towns:TW.towns});
+  if(TW.towns&&LY.v>=5)gateClear(TW.towns,ob,MW,MH);
   /* v9.2: người chơi bỏ cầu gỗ ở Đầm (nước đầm lội được), trả lại mặt nước */
   for(let i=0;i<bridge.length;i++)if(bridge[i]&&zone[i]===2){const x=i%MW,y=(i-x)/MW;g[y][x]='w';bridge[i]=0;}
   /* v10.5: người chơi muốn thêm cầu từ vùng cỏ xanh sang vùng tuyết: bắc cầu ngang sông biên giới tuyết, sông chảy từ hồ xuống phía nam, cách nhau ít nhất 26 hàng, dọn cây 3 ô hai đầu cầu */
@@ -4874,7 +4896,7 @@ function drawMap0(Z,W0,H0){
   for(let y=y0-1;y<=y0+VY+5;y++){if(y<0||y>=MH)continue;if(TL.on)tlRow(y*TS-camY+16);drawBldRow(y,camX,camY);oreRow(y,camX,camY);
     for(let x=x0-3;x<=x0+VX+3;x++){if(x<0||x>=MW||!seen[y*MW+x])continue;const sx=x*TS-camX,sy=y*TS-camY;
       const d=WD.dc[y][x];if(d&&d!=='pier'){const F=hdDeco(d,x,y)||floraDeco(d,x,y);if(F)c.drawImage(F.k,sx+Math.round(8-F.w/2+(hash(x,y,4)-.5)*6),sy+16-F.h,F.w,F.h);else{const s=obj(decoName(d,x,y));c.drawImage(s,sx+Math.round(8-s.width/2+(hash(x,y,4)-.5)*4),sy+14-s.height+(d==='lily'?-3:0));}}
-      const o=WD.ob[y][x];if(o&&o!=='B'&&o!=='D'&&o!=='H'){const F=hdOb(o,x,y)||floraOb(o,x,y);if(F)c.drawImage(F.k,sx+Math.round(8-F.w/2+(hash(x,y,5)-.5)*4),sy+18-F.h,F.w,F.h);else{let s=obj(objName(o,x,y));if(WD.bio&&WD.bio[y*MW+x]===1)s=snowify(s);c.drawImage(s,sx+Math.round(8-s.width/2),sy+16-s.height+1);}}
+      const o=WD.ob[y][x];if(o&&o!=='B'&&o!=='D'&&o!=='H'){const F=hdOb(o,x,y)||floraOb(o,x,y);const GC=F&&(o==='P:fence2'||o==='P:fence3')?gateClip(x,y):null;if(GC){const l=Math.max(sx-20,GC[0]-camX),r=Math.min(sx+36,GC[1]-camX);if(r>l){c.save();c.beginPath();c.rect(l,sy-40,r-l,64);c.clip();c.drawImage(F.k,sx+Math.round(8-F.w/2+(hash(x,y,5)-.5)*4),sy+18-F.h,F.w,F.h);c.restore();}}else if(F)c.drawImage(F.k,sx+Math.round(8-F.w/2+(hash(x,y,5)-.5)*4),sy+18-F.h,F.w,F.h);else{let s=obj(objName(o,x,y));if(WD.bio&&WD.bio[y*MW+x]===1)s=snowify(s);c.drawImage(s,sx+Math.round(8-s.width/2),sy+16-s.height+1);}}
       const p=poiAt(x,y);if(p&&p.k==='T'&&TMTIMG.complete&&TMTIMG.naturalWidth){c.globalAlpha=.35;c.fillStyle='#000';c.beginPath();c.ellipse(sx+8,sy+15,38,7,0,0,7);c.fill();c.globalAlpha=1;const A=tmtArt(p);if(A){const dw=100,dh=Math.round(A.h*dw/A.w);c.drawImage(A.k,sx+8-dw/2,sy+22-dh,dw,dh);}else c.drawImage(TMTIMG,sx+8-40,sy+18-82,80,82);}
       else if(p&&p.k==='L'&&p.lt==='cd'&&CDIMG.complete&&CDIMG.naturalWidth){c.globalAlpha=.35;c.fillStyle='#000';c.beginPath();c.ellipse(sx+8,sy+15,26,6,0,0,7);c.fill();c.globalAlpha=1;const A=cdArt(p);if(A){const dw=84,dh=Math.round(A.h*dw/A.w);c.drawImage(A.k,sx+8-dw/2,sy+22-dh,dw,dh);}else c.drawImage(CDIMG,sx+8-28,sy+18-109,56,109);}
       else if(p&&(p.k==='S'||p.k==='L'&&LTAR[p.lt])&&ARA.complete&&ARA.naturalWidth){const A=arPart(p.k==='S'?'qgateM':LTAR[p.lt]),dw=p.k==='S'?64:Math.round(A.lw*(PSCALE[LTAR[p.lt]]||1)),dh=Math.round(A.h*dw/A.w);c.drawImage(A.k,sx+8-dw/2,sy+18-dh,dw,dh);if(pst(p).done&&p.k!=='S'){c.globalAlpha=.5;rect(sx+6,sy+18-dh-5,4,4,'#7ac46a');c.globalAlpha=1;}}
