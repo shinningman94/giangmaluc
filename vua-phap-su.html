@@ -2479,7 +2479,7 @@ const HIPC=new Map();
 const HIGR=new WeakMap();function hiGrey(s){let n=HIGR.get(s);if(n)return n;n=document.createElement('canvas');n.width=s.width;n.height=s.height;const x=n.getContext('2d');x.drawImage(s,0,0);
   try{const d=x.getImageData(0,0,n.width,n.height),D=d.data;for(let i=3;i<D.length;i+=4)if(D[i]){const v=(D[i-3]*.3+D[i-2]*.59+D[i-1]*.11)*.35;D[i-3]=D[i-2]=D[i-1]=v;D[i]=D[i]*.28;}x.putImageData(d,0,0);}catch(e){}HIGR.set(s,n);return n;}
 function hiPic(id,bw,bh,fl,g){const a=ANIM[id];if(!a){let s=sprite(id);if(fl)s=flip(s);if(g)s=hiGrey(s);const k=Math.min(bw/s.width,bh/s.height);return{img:s,w:s.width*k,h:s.height*k};}
-  const key=hiKey(id,bw,bh,fl,g);if(HIPC.has(key))return HIPC.get(key);if(HIPB--<=0)return null;
+  const key=hiKey(id,bw,bh,fl,g);if(HIPC.has(key))return HIPC.get(key);{const g0=Object.getOwnPropertyDescriptor(a.fr,0),s0=g0&&g0.get&&a.im?a.im:a.fr[0];if(s0&&(s0.complete===false||s0.naturalWidth===0))return null;}if(HIPB--<=0)return null;
   const[bx,by,cw,ch]=a.box,k=Math.min(bw/cw,bh/ch),n=document.createElement('canvas');n.width=Math.max(1,Math.round(cw*k*S));n.height=Math.max(1,Math.round(ch*k*S));
   const x=n.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';if(nativeLeft(a,0)!==!!fl){x.translate(n.width,0);x.scale(-1,1);}const gd=Object.getOwnPropertyDescriptor(a.fr,0);x.drawImage(gd&&gd.get&&a.im?a.im:a.fr[0],bx,by,cw,ch,0,0,n.width,n.height);
   try{const d=x.getImageData(0,0,n.width,n.height),D=d.data;for(let i=3;i<D.length;i+=4){D[i]=D[i]<110?0:255;if(g&&D[i]){const v=(D[i-3]*.3+D[i-2]*.59+D[i-1]*.11)*.35;D[i-3]=D[i-2]=D[i-1]=v;D[i]=71;}}x.putImageData(d,0,0);}catch(e){}
