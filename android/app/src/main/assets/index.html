@@ -5445,7 +5445,7 @@ function guideOverlay(){const M=MENU;hits.length=0;SCR.length=0;rect(0,0,W,H,'rg
   infoText(L,x+6,y+19,b-3,PORT?9:8,8,x+w-5);txt('Chạm ngoài khung chữ để đóng',W/2,PORT?H-18:149,{size:PORT?9:8,align:'center',color:'#ffe8a0'});}
 /* bảng thông tin chi tiết một linh hồn (ngang: khung 100..238) */
 function infoL(u){const w=weapon(u);win(100,18,138,130,'#2c3a78','#1a2250');
-  const sp=sprite(u.id);const pq=PMO()?4:0,sc=Math.min(1,(52-pq)/sp.height);drawPic(u.id,102+pq,20+pq,sp.width*sc,sp.height*sc,false,'tl');
+  const sp=sprite(u.id);const pq=SET.ui?0:9,sc=Math.min(1,(52-pq)/sp.height);drawPic(u.id,102+pq,20+pq,sp.width*sc,sp.height*sc,false,'tl');
   txt(u.name,234,20,{size:u.name.length>14?9:10,align:'right',color:'#fff'});txt(u.kind+' · Lv '+u.lv,234,31,{size:8,align:'right',color:KINDC[u.kind]});txt('EXP '+u.exp+'/'+expNeed(u.lv,u),234,40,{size:8,align:'right',color:'#f8e080'});
   
   const st=[['HP',u.hp+'/'+u.mhp],['LL',u.mp+'/'+u.mmp],['Lực',u.atk],['Ma',u.mag||0],['Kỹ',u.skl],['Tốc',u.spd],['Thủ',u.def]];
@@ -5484,7 +5484,7 @@ function drawGearOld(){const M=MENU;bagFix();win(2,18,236,130,'#2c3a78','#1a2250
 /*BAG*/
 /* v16.88: Hành trang hình túi trữ vật (lưới ô) và sổ nhiệm vụ hai trang, vẽ bằng code */
 let BQ=0;const BQM={"#f7ebc8": "#4a2a1c", "#cdbf9b": "#2a1a14", "#a9854e": "#c9a24a", "#b3a583": "#4a3426", "#cdb78a": "#3a2218", "#8a6a3a": "#6a4a2a", "#f0d68a": "#5a3a18", "#a9803a": "#c9a24a", "#e6d6aa": "#3a2218", "#ead8a4": "#2e1a14", "#d6c8a2": "#2a1a14", "#c4a672": "#8a6a3a"},BQT={"#5a3a1a": "#e8d4a8", "#8a6a3a": "#b89a64", "#6a3a0a": "#ffe8a0", "#5a1e16": "#ffe8a0", "#3a2412": "#e0d0b0", "#2a6a2a": "#80e090", "#1f7a2a": "#80ff90", "#b02a1a": "#ff8a7a", "#6a5a40": "#b8a888"};const bqm=v=>BQM[v]||v,bqt=v=>BQT[v]||v;function bqRun(f,a,b){BQ=SET.pm===0?1:0;try{return f(a,b)}finally{BQ=0}}
-function lqFrame(x,y,w,h,nt,nc,ins){ins=ins||6;c.save();rr(x,y,w,h,6);const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#5a2a1e');g.addColorStop(.55,'#3e1a12');g.addColorStop(1,'#240c08');c.fillStyle=g;c.fill();c.lineWidth=1;c.strokeStyle='#0e0604';c.stroke();
+function lqFrame(x,y,w,h,nt,nc,ins){if(1)return win(x,y,w,h);ins=ins||6;c.save();rr(x,y,w,h,6);const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#5a2a1e');g.addColorStop(.55,'#3e1a12');g.addColorStop(1,'#240c08');c.fillStyle=g;c.fill();c.lineWidth=1;c.strokeStyle='#0e0604';c.stroke();
   c.globalAlpha=.3;c.strokeStyle='#e8c070';c.lineWidth=.6;rr(x+1,y+1,w-2,h-2,5);c.stroke();c.globalAlpha=1;
   c.setLineDash([2,1.6]);c.strokeStyle='#c9a24a';c.lineWidth=.7;rr(x+ins/2+.2,y+ins/2+.2,w-ins-.4,h-ins-.4,4);c.stroke();c.setLineDash([]);
   rr(x+ins,y+ins,w-2*ins,h-2*ins,3);const p=c.createLinearGradient(0,y+ins,0,y+h-ins);p.addColorStop(0,'#2e1a14');p.addColorStop(1,'#1e100c');c.fillStyle=p;c.fill();c.lineWidth=.8;c.strokeStyle='#c9a24a';c.stroke();
@@ -5671,7 +5671,7 @@ function drawPartyP(t,b){const cw=Math.floor((W-6)/2),ch=24,PLs=pList(),inT=MENU
   let y=t+3*(ch+1);txt('★ ra trận · ✦ trợ chiến · chạm để đổi',W/2,y,{size:8,align:'center',color:'#a8a0c0'});y+=11;
   const u=PLs[MENU.i];if(u)infoP(u,y,b);}
 function infoP(u,y,b){const w=weapon(u);win(2,y,W-4,b-y,'#2c3a78','#1a2250');
-  const sp=sprite(u.id);const pq=PMO()?5:0,sc=Math.min(1,(50-pq)/sp.height,70/sp.width);drawPic(u.id,6+pq,y+3+pq,sp.width*sc,sp.height*sc,false,'tl');
+  const sp=sprite(u.id);const pq=SET.ui?0:10,sc=Math.min(1,(50-pq)/sp.height,70/sp.width);drawPic(u.id,6+pq,y+3+pq,sp.width*sc,sp.height*sc,false,'tl');
   txt(u.name,W-7,y+3,{size:u.name.length>14?9:10,align:'right',color:'#fff'});txt(u.kind+(u.dexv?' · cấp 1':' · Lv '+u.lv),W-7,y+14,{size:8,align:'right',color:KINDC[u.kind]});txt(u.dexv||'EXP '+u.exp+'/'+expNeed(u.lv,u),W-7,y+23,{size:8,align:'right',color:'#f8e080'});
   const st=[['HP',u.hp+'/'+u.mhp],['LL',u.mp+'/'+u.mmp],['Lực',u.atk],['Ma',u.mag||0],['Kỹ',u.skl],['Tốc',u.spd],['Thủ',u.def]];let yy=y+56;
   st.forEach(([l,v],i)=>{const x=i%2?W/2+3:8,ry=yy+Math.floor(i/2)*10;txt(l,x,ry,{size:9,color:(SET.ui?'#cfd8ff':'#e6d6b0')});txt(String(v),x+W/2-16,ry,{size:9,align:'right',color:'#fff'});});
